@@ -1,8 +1,8 @@
 {
-  "lastChangelogVersion": "1.5.2",
+  "lastChangelogVersion": "1.6.1",
   "theme": "ghostty-sync-762fe13d",
-  "defaultProvider": "openai-codex",
-  "defaultModel": "gpt-6.1-sol",
+  "defaultProvider": "google-vertex",
+  "defaultModel": "gemini-4-neon",
   "packages": [
     "npm:@henryqw/pi-herdr",
     "npm:@ogulcancelik/pi-ghostty-theme-sync",

@@ -8,9 +8,9 @@
     "@mobrienv/pi-tidy-tools": "^0.5.4",
     "@ogulcancelik/pi-ghostty-theme-sync": "^0.1.2",
     "@ogulcancelik/pi-session-recall": "^1.0.8",
-    "@plannotator/pi-extension": "^0.28.61",
+    "@plannotator/pi-extension": "^0.29.4",
     "pi-eta": "^0.1.1",
     "pi-extmgr": "^0.4.2",
-    "pi-herdr-agents": "^3.9.0"
+    "pi-herdr-agents": "^3.12.1"
   }
 }
