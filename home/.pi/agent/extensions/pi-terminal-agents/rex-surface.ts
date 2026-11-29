@@ -7,8 +7,8 @@ import type {
   SurfaceInfo,
   SurfaceProcessInfo,
   SurfaceProvider,
-} from "pi-herdr-agents/maestro/core/surface-provider.ts";
-import type { PaneInspection } from "pi-herdr-agents/maestro/core/types.ts";
+} from "@nubl/maestro/core/surface-provider";
+import type { PaneInspection } from "@nubl/maestro/core/types";
 
 const execute = promisify(execFile);
 const quote = (text: string) => `'${text.replaceAll("'", "'\\''")}'`;

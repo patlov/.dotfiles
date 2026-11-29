@@ -12,7 +12,7 @@ Keep `npm:pi-herdr-agents` installed, but disable its standalone extension entry
 
 Link this directory into `~/.pi/agent/extensions/pi-terminal-agents`, then restart Pi once. An already-loaded host preserves its terminal backend across `/reload`, so first-time migration requires a new Pi process; skill changes and future-child layout changes can use `/reload`. Restart after changing provider code, because reload deliberately retains the provider instance and live ownership. Only this wrapper should register the subagent tools. It resolves the host from `$PI_CODING_AGENT_DIR/npm/node_modules` (default `~/.pi/agent/npm/node_modules`), where Pi installs the configured npm package. No separate dependency installation is needed for this directory.
 
-Rex injection is checked against host version **3.3.1**. An incompatible host version fails closed until the adapter is validated; this is an internal seam, not a stable public plugin API. Herdr uses the host's normal entry point.
+Rex injection is checked against host version **3.12.1**. An incompatible host version fails closed until the adapter is validated; this is an internal seam, not a stable public plugin API. Herdr uses the host's normal entry point.
 
 ## Routing
 

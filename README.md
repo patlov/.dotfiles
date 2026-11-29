@@ -70,7 +70,7 @@ Reusable skills also provide browsable local reports:
 
 The generated pages are self-contained and stored under `~/.pi/agent/generated-html/`. The skills are also available through `/skill:architecture-review` and `/skill:generate-html`.
 
-Isolated branch/PR reviews use supervised Pi leaf reviewers in Herdr or local Rex without changing the invoking checkout. The [terminal-agents wrapper](home/.pi/agent/extensions/pi-terminal-agents/README.md) injects Rex into the existing subagent supervisor; the standalone npm host extension is filtered out to avoid duplicate tools. Restart Pi once after first installation (backend ownership survives `/reload`). Rex defaults to background tabs; Herdr keeps its existing behavior. The wrapper currently supports host version 3.3.1, and Rex reviews use the shared helper's worktrees rather than Herdr-managed provisioning.
+Isolated branch/PR reviews use supervised Pi leaf reviewers in Herdr or local Rex without changing the invoking checkout. The [terminal-agents wrapper](home/.pi/agent/extensions/pi-terminal-agents/README.md) injects Rex into the existing subagent supervisor; the standalone npm host extension is filtered out to avoid duplicate tools. Restart Pi once after first installation (backend ownership survives `/reload`). Rex defaults to background tabs; Herdr keeps its existing behavior. The wrapper currently supports host version 3.12.1, and Rex reviews use the shared helper's worktrees rather than Herdr-managed provisioning.
 
 ```text
 /skill:worktree-review <branch-or-PR-URL> [--fast]

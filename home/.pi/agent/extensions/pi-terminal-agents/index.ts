@@ -5,14 +5,14 @@ import { pathToFileURL } from "node:url";
 import { readFileSync } from "node:fs";
 import { Type } from "@earendil-works/pi-ai";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import type { PiRunSessionInfrastructure } from "pi-herdr-agents/maestro/runtime/pi-run-session.ts";
+import type { HostSurfaceBinding } from "@nubl/maestro/pi";
 import { createRexDriver, RexSurfaceProvider } from "./rex-surface.ts";
 import { assertRexMigration, selectBackend } from "./backend.ts";
 
+const SUPPORTED_HOST_VERSION = "3.12.1";
 const STATE = Symbol.for("patlov/pi-terminal-agents/rex-v1");
 interface RexState {
   provider: RexSurfaceProvider;
-  infrastructure: PiRunSessionInfrastructure;
 }
 const globals = globalThis as typeof globalThis & { [STATE]?: RexState };
 
@@ -26,19 +26,16 @@ export default async function terminalAgents(pi: ExtensionAPI) {
   ).version;
   const load = (relative: string) =>
     import(pathToFileURL(join(root, relative)).href);
-  const host: {
-    default: (
-      api: ExtensionAPI,
-      options?: { infrastructure: PiRunSessionInfrastructure },
-    ) => void;
-  } = await load("pi-extension/subagents/index.ts");
   if (selectBackend(process.env) === "herdr") {
+    const host: { default: (api: ExtensionAPI) => void } = await load(
+      "pi-extension/subagents/index.ts",
+    );
     host.default(pi);
     return;
   }
-  if (version !== "3.3.1") {
+  if (version !== SUPPORTED_HOST_VERSION) {
     throw new Error(
-      `pi-terminal-agents supports pi-herdr-agents 3.3.1, found ${version}. Validate the Rex adapter against the new host before enabling it.`,
+      `pi-terminal-agents supports pi-herdr-agents ${SUPPORTED_HOST_VERSION}, found ${version}. Validate the Rex adapter against the new host before enabling it.`,
     );
   }
   if (!process.env.REX_SESSION)
@@ -47,88 +44,83 @@ export default async function terminalAgents(pi: ExtensionAPI) {
     globalThis as Record<symbol, { session?: unknown } | undefined>
   )[Symbol.for("pi-subagents/runtime")];
   assertRexMigration(!!globals[STATE], !!previous?.session);
-  const { launchOperationsFromSurface } = await load(
-    "maestro/adapters/pi/launch.ts",
-  );
-  const { loadPaneConfig } = await load("maestro/core/config/pane-config.ts");
-  const config = loadPaneConfig(
-    join(agentDir, "herdr-agents"),
-    join(root, "config.json.example"),
-  );
   if (!globals[STATE]) {
-    const provider = new RexSurfaceProvider({
-      session: process.env.REX_SESSION,
-      block: process.env.REX_BLOCK,
-      driver: createRexDriver(process.env.REX_SERVER),
-    });
-    const { SupervisionCoordinator } = await load(
-      "maestro/core/supervision.ts",
-    );
-    const { loadSupervisionConfig } = await load(
-      "maestro/core/config/supervision-config.ts",
-    );
-    const supervisionConfig = loadSupervisionConfig(
-      join(agentDir, "herdr-agents"),
-      join(root, "config.json.example"),
-    );
-    const supervision = new SupervisionCoordinator(
-      async () => {
-        try {
-          return {
-            complete: true,
-            panes: (await provider.listSurfaces()).map((row) => ({
-              paneId: row.id,
-              workspaceId: row.workspaceId ?? "",
-            })),
-          };
-        } catch {
-          return { complete: false, panes: [] };
-        }
-      },
-      (id: string) => provider.inspectSurface(id),
-      supervisionConfig.forcePolling,
-    );
     globals[STATE] = {
-      provider,
-      infrastructure: {
-        surfaceProvider: provider,
-        launchOperations: launchOperationsFromSurface(provider, {
-          ...config,
-          mode: config.mode === "split" ? "split" : "tab",
-        }),
-        supervision,
-      },
+      provider: new RexSurfaceProvider({
+        session: process.env.REX_SESSION,
+        block: process.env.REX_BLOCK,
+        driver: createRexDriver(process.env.REX_SERVER),
+      }),
     };
   }
-  const { provider, infrastructure } = globals[STATE]!;
-  infrastructure.launchOperations = launchOperationsFromSurface(provider, {
-    ...config,
-    mode: config.mode === "split" ? "split" : "tab",
-  });
-  const wrapped: ExtensionAPI = {
-    ...pi,
-    registerTool(tool) {
+  const { provider } = globals[STATE]!;
+  const hostRequire = createRequire(join(root, "package.json"));
+  const { createPiExtension } = await import(
+    pathToFileURL(hostRequire.resolve("@nubl/maestro/pi")).href
+  );
+  const { borderLine, createWidgetController } = await load(
+    "pi-extension/subagents/widgets.ts",
+  );
+  const { registerMessageRenderers } = await load(
+    "pi-extension/subagents/renderers.ts",
+  );
+  const { toolRenderers } = await load(
+    "pi-extension/subagents/tool-renderers.ts",
+  );
+  const rexHostSurface: HostSurfaceBinding = {
+    resolve: () => ({ backend: "legacy" }),
+    createProvider: () => provider,
+    createLaunchProvider: () => provider,
+  };
+  const wrapped: ExtensionAPI = Object.assign(Object.create(pi), {
+    registerTool(tool: Parameters<ExtensionAPI["registerTool"]>[0]) {
       if (tool.name === "worktree_list" || tool.name === "worktree_remove")
         return;
       const definition = { ...tool };
       if (tool.name === "subagent") {
         definition.description = tool.description.replace(
-          "Spawn a sub-agent in a dedicated terminal herdr pane, or in an isolated Herdr-managed Git worktree when worktree is provided.",
-          "Spawn a supervised Pi subagent in a Rex tab (or configured split). For isolated reviews, prepare the worktree with the review helper and pass cwd. The managed worktree parameter is unsupported on Rex.",
+          "Launch a Pi subagent in a legacy Herdr pane or local Core terminal. Managed worktrees require legacy Herdr; Core runs in the background without Desktop Agents tabs or sidebar integration.",
+          "Launch a supervised Pi subagent in a Rex tab (or configured split). For isolated reviews, prepare the worktree with the review helper and pass cwd. The managed worktree parameter is unsupported on Rex.",
         );
+        if (definition.promptSnippet) {
+          definition.promptSnippet = definition.promptSnippet.replace(
+            "in Herdr or Core",
+            "in a Rex tab",
+          );
+        }
       } else if (tool.name === "subagent_resume") {
         definition.description = tool.description.replace(
-          "in a new herdr pane",
+          "in a new legacy Herdr pane or local Core terminal",
           "in a new Rex tab",
         );
+        if (definition.promptSnippet) {
+          definition.promptSnippet = definition.promptSnippet.replace(
+            "in Herdr or Core",
+            "in a Rex tab",
+          );
+        }
       }
       pi.registerTool(definition);
     },
-    registerCommand(name, command) {
+    registerCommand(
+      name: Parameters<ExtensionAPI["registerCommand"]>[0],
+      command: Parameters<ExtensionAPI["registerCommand"]>[1],
+    ) {
       if (name !== "worktree") pi.registerCommand(name, command);
     },
-  };
-  host.default(wrapped, { infrastructure });
+  });
+  const extension = createPiExtension({
+    hostSurface: rexHostSurface,
+    presentation: {
+      borderLine,
+      createWidgets: createWidgetController,
+      registerMessageRenderers,
+      toolRenderers,
+    },
+    childEntryPath: join(root, "maestro/adapters/pi/child/subagent-done.ts"),
+    configAssetRoot: root,
+  });
+  extension(wrapped);
 
   pi.on("session_shutdown", (event) => {
     if (!["reload", "new", "resume", "fork"].includes(event.reason ?? "quit"))

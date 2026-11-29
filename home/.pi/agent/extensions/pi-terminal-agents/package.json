@@ -9,7 +9,7 @@
     "test:rex": "PI_TEST_REX=1 node --experimental-strip-types --test test/rex-live.test.ts"
   },
   "dependencies": {
-    "pi-herdr-agents": "3.3.1"
+    "pi-herdr-agents": "3.12.1"
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": "*",
