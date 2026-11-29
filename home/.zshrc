@@ -18,6 +18,7 @@ export NVM_DIR="$HOME/.nvm"
 [[ -s "$NVM_DIR/bash_completion" ]] && source "$NVM_DIR/bash_completion"
 
 export PATH="$HOME/.local/bin:$PATH"
+command -v amp >/dev/null 2>&1 && source <(amp completions zsh)
 
 # Optional local development environments.
 export SDKMAN_DIR="$HOME/.sdkman"
