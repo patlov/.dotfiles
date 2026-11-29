@@ -409,7 +409,8 @@ install_local_dictate_runtime() {
 
 install_pi_dependencies() {
   if [[ -f "$HOME/.pi/agent/npm/package.json" ]]; then
-    npm install --prefix "$HOME/.pi/agent/npm" --no-audit --no-fund
+    # Match Pi's own installs: Pi provides its packages to extensions at runtime.
+    npm install --prefix "$HOME/.pi/agent/npm" --legacy-peer-deps --no-audit --no-fund
   fi
 
   local extension
